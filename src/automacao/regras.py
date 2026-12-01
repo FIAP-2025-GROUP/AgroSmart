@@ -66,34 +66,52 @@ class Regra:
     expressao: str
     acoes: str
     latencia: str
+    explicacao: str  # a expressão booleana em linguagem comum, para o painel
 
 
 CATALOGO = [
     Regra("R1", "Alerta de infestação", "laudos de imagem",
           f"análises_conclusivas_7d ≥ {L['r1_min_analises']} AND doentes_7d/análises_7d > "
           f"{L['r1_pct_doente']:.0%} AND NOT alerta_R1_nos_últimos_{L['r1_carencia_dias']}d",
-          "arquivo de alerta + relatório de intervenção + e-mail", "diária (janela de 7 dias)"),
+          "arquivo de alerta + relatório de intervenção + e-mail", "diária (janela de 7 dias)",
+          f"Dispara só se as três forem verdadeiras: o talhão tem pelo menos {L['r1_min_analises']} análises "
+          f"conclusivas em {L['r1_janela_dias']} dias; E mais de {L['r1_pct_doente']:.0%} delas são de planta "
+          f"doente; E não houve alerta R1 nele nos últimos {L['r1_carencia_dias']} dias. "
+          "Análises indeterminadas não entram na conta."),
     Regra("R2", "Plano de controle por persistência", "laudos de imagem",
           "P ∈ {doença, praga} AND P(D) AND P(D-1) AND P(D-2) AND NOT plano_P_nos_últimos_"
           f"{L['r2_carencia_dias']}d",
-          "arquivo de alerta + relatório (plano de controle) + e-mail", "diária (3 dias seguidos)"),
+          "arquivo de alerta + relatório (plano de controle) + e-mail", "diária (3 dias seguidos)",
+          f"A mesma doença ou praga precisa aparecer no dia, na véspera E na antevéspera "
+          f"({L['r2_dias_seguidos']} dias seguidos); E não pode haver plano para esse problema nos últimos "
+          f"{L['r2_carencia_dias']} dias. Um dia sem o problema quebra a sequência."),
     Regra("R3", "Simulador de irrigação", "sensores",
           f"LIGAR: umidade_solo < {L['r3_liga_abaixo_pct']:.0f}% AND chuva_24h < "
           f"{L['r3_chuva_suficiente_mm']:.0f} mm AND NOT ligada · DESLIGAR: ligada AND (umidade_solo ≥ "
           f"{L['r3_desliga_acima_pct']:.0f}% OR chuva_24h ≥ {L['r3_chuva_suficiente_mm']:.0f} mm)",
           "comando ao simulador + arquivo de alerta (+ e-mail se umidade < "
-          f"{L['r3_critico_abaixo_pct']:.0f}%)", "minutos (a cada leitura)"),
+          f"{L['r3_critico_abaixo_pct']:.0f}%)", "minutos (a cada leitura)",
+          f"Liga se o solo está seco (abaixo de {L['r3_liga_abaixo_pct']:.0f}%) E quase não choveu em "
+          f"{L['r3_janela_chuva_horas']} h E a irrigação está desligada. Desliga se está ligada E (o solo chegou "
+          f"a {L['r3_desliga_acima_pct']:.0f}% OU choveu o suficiente): basta uma das duas. A diferença entre os "
+          "dois limites (histerese) evita liga e desliga a toda hora."),
     Regra("R4", "Risco climático de requeima", "sensores",
           f"cultura ∈ {{Tomate, Batata}} AND UR ≥ {L['r4_ur_min_pct']:.0f}% AND "
           f"{L['r4_temp_min_c']:.0f} °C ≤ T ≤ {L['r4_temp_max_c']:.0f} °C em "
           f"{L['r4_leituras_seguidas']} leituras seguidas AND NOT alerta_R4_nas_últimas_"
           f"{L['r4_carencia_horas']}h",
-          "arquivo de alerta + recomendação no painel", "horas"),
+          "arquivo de alerta + recomendação no painel", "horas",
+          f"A cultura é tomate OU batata; E o ar está muito úmido (pelo menos {L['r4_ur_min_pct']:.0f}%) E a "
+          f"temperatura é amena, em {L['r4_leituras_seguidas']} leituras seguidas; E não houve alerta R4 nas "
+          f"últimas {L['r4_carencia_horas']} h. É um aviso preventivo: não exige foto de planta doente."),
     Regra("R5", "Pragas na armadilha", "sensores + laudos",
           f"(pragas ≥ {L['r5_nivel_controle']} OR (pragas ≥ {L['r5_nivel_atencao']} AND "
           f"laudo_de_praga_{L['r5_janela_laudo_dias']}d)) AND NOT alerta_R5_nas_últimas_"
           f"{L['r5_carencia_horas']}h",
-          f"arquivo de alerta + painel (+ e-mail se ≥ {L['r5_nivel_controle']})", "horas"),
+          f"arquivo de alerta + painel (+ e-mail se ≥ {L['r5_nivel_controle']})", "horas",
+          f"Basta um dos dois caminhos: {L['r5_nivel_controle']} insetos ou mais na armadilha; OU pelo menos "
+          f"{L['r5_nivel_atencao']} E um laudo de praga no talhão nos últimos {L['r5_janela_laudo_dias']} dias. "
+          f"Nos dois casos, só se não houve alerta R5 nas últimas {L['r5_carencia_horas']} h."),
 ]
 POR_ID = {regra.id: regra for regra in CATALOGO}
 

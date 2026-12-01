@@ -121,6 +121,7 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
 .tabela-caixa tr:last-child td { border-bottom: 0; }
 .tabela-caixa td.zero { color: var(--tenue); }
 .regras code { white-space: normal; color: var(--lima); }
+.regras td.explicacao { min-width: 280px; line-height: 1.5; color: var(--suave); }
 
 /* ------------------------------------------------------------------ visor */
 .visor {

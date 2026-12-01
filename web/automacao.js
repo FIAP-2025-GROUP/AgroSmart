@@ -114,8 +114,9 @@ function render(d) {
     d.arquivos.map((a) => `<tr><td>${esc(a.nome)}</td><td>${esc(a.tipo)}</td>${n(a.linhas_lidas)}${n(a.bytes_lidos)}</tr>`));
   tabela("rejeitados", ["Arquivo", "Linha", "Motivo"],
     d.rejeitados.map((r) => `<tr><td>${esc(r.arquivo)}</td>${n(r.linha)}<td>${esc(r.motivos)}</td></tr>`));
-  tabela("regras", ["Regra", "SE (lógica booleana)", "ENTÃO", "Latência", "Disparos"],
+  tabela("regras", ["Regra", "SE (lógica booleana)", "O que significa", "ENTÃO", "Latência", "Disparos"],
     d.regras.map((r) => `<tr><td><b>${r.id}</b><br>${esc(r.nome)}</td><td><code>${esc(r.expressao)}</code></td>
+      <td class="explicacao">${esc(r.explicacao)}</td>
       <td>${esc(r.acoes)}</td><td>${esc(r.latencia)}</td>${n(d.por_regra[r.id] || 0)}</tr>`));
   primeiraCarga = false;
 }
