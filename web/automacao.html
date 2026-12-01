@@ -30,6 +30,7 @@
     <a href="/">Diagnóstico</a>
     <a href="/dashboard">Painel analítico</a>
     <a href="/automacao" class="ativo">Automação</a>
+    <a href="/revisao">Revisão</a>
   </nav>
   <div class="estado-motores">
     <span class="monitor" id="monitor"><i></i><span>verificando monitor…</span></span>
@@ -41,9 +42,9 @@
   <section class="auto-topo">
     <div>
       <h1>Inteligência <em>no campo</em></h1>
-      <p>Fase 3: dados novos chegam à pasta monitorada, o micro-batch lê só o que ainda não foi
-         processado, as regras de decisão avaliam e as ações saem sozinhas: alerta, relatório,
-         e-mail e irrigação.</p>
+      <p>Dados novos chegam por tópicos Kafka (Fase 4) ou pela pasta monitorada (Fase 3). Só o que
+         ainda não foi processado é lido, as regras avaliam e as ações saem sozinhas: alerta,
+         relatório, e-mail e irrigação.</p>
     </div>
     <div class="fluxo" aria-label="Fluxo de dados">
       <span>Origem<small>sensores + laudos</small></span><b>→</b>
@@ -55,8 +56,8 @@
 
   <div class="faixa-sim" id="faixa">
     <strong>CENÁRIO SIMULADO</strong>
-    <span>Leituras de sensores e laudos vêm do gerador da Fase 3 (<code>ferramentas/gerar_dados_fase3.py</code>)
-      e não representam nenhuma lavoura real. Pasta monitorada: <code id="entrada">—</code></span>
+    <span>As leituras de sensores são geradas por software e não representam nenhuma lavoura real.
+      Laudos de demonstração também são simulados. Pasta monitorada (modo arquivo): <code id="entrada">—</code></span>
   </div>
 
   <section class="vazio vidro" id="vazio" hidden>

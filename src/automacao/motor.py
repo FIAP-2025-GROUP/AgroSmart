@@ -261,6 +261,41 @@ class Monitor:
                          r.nome, r.linhas_novas, r.novos, r.duplicados, r.rejeitados,
                          " (arquivo reescrito: relido do início)" if r.reiniciado else "")
 
+        return self._concluir(resumo)
+
+    def ciclo_stream(self, laudos: list[tuple[int, str]] = (), sensores: list[tuple[int, str]] = (),
+                     revisoes: list[dict] = (), topicos: dict | None = None) -> ResumoCiclo:
+        """Um micro-batch com mensagens de um broker (Fase 4): mesmas regras e ações."""
+        conexao = self.conexao
+        resumo = ResumoCiclo(id_lote=None)
+        if laudos or sensores or revisoes:
+            topicos = topicos or {}
+            with db.transacao(conexao):
+                resumo.id_lote = conexao.execute(
+                    "INSERT INTO lotes (iniciado_em) VALUES (?)", (ingestao.agora(),)).lastrowid
+            # Laudos antes das leituras (R5 consulta laudos) e antes das revisões.
+            for mensagens, tipo in ((laudos, "laudo"), (sensores, "sensor")):
+                if not mensagens:
+                    continue
+                nome = topicos.get(tipo, tipo)
+                r = ingestao.processar_mensagens(conexao, nome, tipo, list(mensagens), resumo.id_lote)
+                resumo.novos += r.novos
+                resumo.duplicados += r.duplicados
+                resumo.rejeitados += r.rejeitados
+                resumo.arquivos.append({"nome": nome, "tipo": tipo, "linhas": r.linhas_novas, "novos": r.novos,
+                                        "duplicados": r.duplicados, "rejeitados": r.rejeitados,
+                                        "reiniciado": False})
+                log.info("  %-34s %3d mensagem(ns): %3d nova(s) · %3d já processada(s) · %d rejeitada(s)",
+                         nome, r.linhas_novas, r.novos, r.duplicados, r.rejeitados)
+            for revisao in revisoes:
+                mudou = ingestao.aplicar_revisao(conexao, revisao, resumo.id_lote)
+                log.info("  revisão do laudo %s: %s", revisao.get("id_laudo"),
+                         "laudo atualizado" if mudou else "sem mudança no estado")
+        return self._concluir(resumo)
+
+    def _concluir(self, resumo: ResumoCiclo) -> ResumoCiclo:
+        """Avalia regras, grava alertas e executa ações (comum a arquivos e streaming)."""
+        conexao = self.conexao
         # Avalia o lote atual e qualquer lote que tenha ficado sem avaliação (queda no meio).
         abertos = [r["id"] for r in conexao.execute("SELECT id FROM lotes WHERE concluido_em IS NULL ORDER BY id")]
         for id_lote in abertos:

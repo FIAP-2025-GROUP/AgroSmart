@@ -1,0 +1,4 @@
+agrosmart.alertas:0:13
+agrosmart.imagens.classificadas:0:151
+agrosmart.laudos.revisados:0:1
+agrosmart.sensores.leituras:0:96

@@ -11,21 +11,26 @@ from __future__ import annotations
 
 import argparse
 import io
+import logging
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, UnidentifiedImageError
 
-from src import config, diagnostico, exportacao, historico, inferencia, rotulos, vlm
+from src import (config, diagnostico, exportacao, historico, inferencia, qualidade_foto, revisao,
+                 rotulos, seguranca, vlm)
+from src.streaming import publicacao
 from src.tipos import Resultado
 
 RAIZ = Path(__file__).resolve().parent
 PASTA_WEB = RAIZ / "web"
 
 app = FastAPI(title="AgroSmart", docs_url="/api/docs", redoc_url=None)
+app.middleware("http")(seguranca.proteger)
+log = logging.getLogger("agrosmart.api")
 
 
 @app.middleware("http")
@@ -38,7 +43,7 @@ async def revalidar_frontend(requisicao, proximo):
     """
     resposta = await proximo(requisicao)
     caminho = requisicao.url.path
-    if caminho in ("/", "/dashboard", "/automacao") or caminho.startswith("/web/"):
+    if caminho in ("/", "/dashboard", "/automacao", "/revisao") or caminho.startswith("/web/"):
         resposta.headers["Cache-Control"] = "no-cache"
     return resposta
 
@@ -106,6 +111,7 @@ def estado() -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 @app.post("/api/analisar")
 async def analisar(
+    tarefas: BackgroundTasks,
     imagem: UploadFile = File(...),
     modo: str = Form(diagnostico.MODO_AUTOMATICO),
     limiar: float = Form(rotulos.LIMIAR_CONFIANCA),
@@ -114,6 +120,7 @@ async def analisar(
     municipio: str | None = Form(None),
     propriedade: str | None = Form(None),
     talhao: str | None = Form(None),
+    permitir_externo: bool = Form(True),
 ) -> JSONResponse:
     """Analisa uma imagem e, por padrão, grava o laudo no histórico.
 
@@ -129,17 +136,25 @@ async def analisar(
     except ValueError as erro:
         raise HTTPException(400, str(erro))
 
-    conteudo = await imagem.read()
+    conteudo = await imagem.read(seguranca.LIMITE_BYTES + 1)
+    if len(conteudo) > seguranca.LIMITE_BYTES:
+        raise HTTPException(413, f"Imagem acima de {seguranca.LIMITE_BYTES // (1024 * 1024)} MB.")
     if not conteudo:
         raise HTTPException(400, "Arquivo vazio.")
 
     try:
         figura = Image.open(io.BytesIO(conteudo))
+        if figura.width * figura.height > seguranca.LIMITE_PIXELS:
+            raise HTTPException(413, "Imagem com resolução grande demais.")
         figura.load()
-    except (UnidentifiedImageError, OSError):
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         raise HTTPException(400, "Não foi possível ler a imagem. Envie PNG ou JPEG.")
 
     nome = imagem.filename or "imagem.jpg"
+    avisos_previos = qualidade_foto.avaliar(figura)
+    if not permitir_externo and modo != diagnostico.MODO_CNN:
+        modo = diagnostico.MODO_CNN
+        avisos_previos.append("Envio a serviço externo não autorizado: só o CNN local analisou a foto.")
 
     try:
         resultados, avisos = diagnostico.analisar_lote(
@@ -147,8 +162,9 @@ async def analisar(
         )
     except (vlm.VLMIndisponivelError, inferencia.ModeloIndisponivelError) as erro:
         raise HTTPException(503, str(erro))
-    except Exception as erro:
-        raise HTTPException(500, f"{type(erro).__name__}: {erro}")
+    except Exception:
+        log.exception("falha ao analisar a imagem")
+        raise HTTPException(500, "Falha interna ao analisar a imagem. Veja o log do servidor.")
 
     if not resultados:
         raise HTTPException(500, "Nenhum laudo foi produzido para esta imagem.")
@@ -163,9 +179,11 @@ async def analisar(
             resultados, figura, conteudo, nome, modo,
             limiar if cnn_rodou else None, contexto,
         )
+        if publicacao.ativa():  # depois da resposta: o broker nunca atrasa nem derruba o diagnóstico
+            tarefas.add_task(publicacao.publicar_laudos, ids)
 
     laudos = [_serializar(resultado, id_historico) for resultado, id_historico in zip(resultados, ids)]
-    return JSONResponse({"laudos": laudos, "avisos": avisos, "id_analise": id_analise})
+    return JSONResponse({"laudos": laudos, "avisos": avisos_previos + avisos, "id_analise": id_analise})
 
 
 # --------------------------------------------------------------------------- #
@@ -294,6 +312,36 @@ def conteudo_acao(id_acao: int) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- #
+# Revisão do agrônomo (Fase 4)
+# --------------------------------------------------------------------------- #
+@app.get("/api/revisao/fila")
+def fila_revisao() -> dict[str, Any]:
+    return {"itens": revisao.fila(),
+            "diagnosticos": sorted({c["diagnostico"] for c in rotulos.CLASSES})}
+
+
+@app.post("/api/revisao/{id_laudo}")
+def registrar_revisao(
+    tarefas: BackgroundTasks,
+    id_laudo: int,
+    decisao: str = Form(...),
+    revisor: str = Form(...),
+    condicao: str | None = Form(None),
+    diagnostico_corrigido: str | None = Form(None),
+    comentario: str | None = Form(None),
+) -> dict[str, Any]:
+    try:
+        registro = revisao.registrar(id_laudo, decisao, revisor, condicao, diagnostico_corrigido, comentario)
+    except KeyError:
+        raise HTTPException(404, "Laudo não encontrado.")
+    except ValueError as erro:
+        raise HTTPException(400, str(erro))
+    if publicacao.ativa():
+        tarefas.add_task(publicacao.publicar_revisao, registro)
+    return registro
+
+
+# --------------------------------------------------------------------------- #
 # Frontend
 # --------------------------------------------------------------------------- #
 @app.get("/")
@@ -314,6 +362,11 @@ def automacao() -> FileResponse:
     return FileResponse(PASTA_WEB / "automacao.html")
 
 
+@app.get("/revisao")
+def pagina_revisao() -> FileResponse:
+    return FileResponse(PASTA_WEB / "revisao.html")
+
+
 app.mount("/web", StaticFiles(directory=PASTA_WEB), name="web")
 
 
@@ -330,6 +383,8 @@ def main() -> None:
     import uvicorn
 
     host = "0.0.0.0" if argumentos.publico else "127.0.0.1"
+    if argumentos.publico and not seguranca.ativa():
+        print("  AVISO: exposto na rede SEM senha. Defina AGROSMART_SENHA e AGROSMART_SENHA_AGRONOMO.")
     print(f"\n  AgroSmart em http://localhost:{argumentos.porta}\n")
     uvicorn.run(app, host=host, port=argumentos.porta, log_level="warning")
 

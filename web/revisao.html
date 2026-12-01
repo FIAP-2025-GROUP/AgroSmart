@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroSmart — Revisão do agrônomo</title>
+<link rel="stylesheet" href="/web/estilo.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+<style>
+  .revisao { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+  .item { display: grid; grid-template-columns: 180px 1fr; gap: 18px; padding: 18px; margin-bottom: 16px; border-radius: var(--raio); }
+  .item img { width: 100%; border-radius: var(--raio-p); }
+  .item p { margin: 4px 0; color: var(--suave); }
+  .item form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .item input, .item select { background: #0b2716; color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 8px; }
+  @media (max-width: 600px) { .item { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="navegacao vidro">
+  <a class="marca" href="/"><span>Agro<b>Smart</b></span></a>
+  <nav class="links">
+    <a href="/">Diagnóstico</a>
+    <a href="/dashboard">Painel analítico</a>
+    <a href="/automacao">Automação</a>
+    <a href="/revisao" class="ativo">Revisão</a>
+  </nav>
+</header>
+
+<main class="revisao">
+  <h1>Revisão do <em>agrônomo</em></h1>
+  <p>Laudos doentes ou indeterminados aguardando uma pessoa. Confirme, corrija ou peça outra foto.</p>
+  <p><label>Seu nome <input id="revisor" maxlength="80" autocomplete="name"></label></p>
+  <p id="estado" role="status">Carregando…</p>
+  <div id="fila"></div>
+</main>
+
+<footer class="rodape">
+  <p>AgroSmart · protótipo acadêmico FIAP, sem relação com a empresa Agrosmart.</p>
+</footer>
+
+<script src="/web/revisao.js"></script>
+</body>
+</html>

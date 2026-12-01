@@ -43,3 +43,7 @@ dados/exportacoes/
 # gerador e pelo monitor; as evidências da entrega ficam em docs/fase3/evidencias/.
 dados/entrada/
 dados/fase3/
+
+# Fotos de campo podem ter dados pessoais; só o gabarito é versionado.
+dados/campo/*
+!dados/campo/gabarito.csv

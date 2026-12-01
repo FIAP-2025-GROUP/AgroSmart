@@ -251,6 +251,74 @@ def _registros_csv(texto: str, cabecalho: str):
         yield dict(zip(nomes, valores)), linha
 
 
+def _inserir(conexao: sqlite3.Connection, tipo: str, normal: dict) -> bool:
+    """Grava um registro normalizado. False = chave já existia (já processado)."""
+    tabela = "laudos" if tipo == c.TIPO_LAUDO else "leituras"
+    colunas = list(normal)
+    chave = "chave" if tipo == c.TIPO_LAUDO else "id_leitura"
+    cursor = conexao.execute(  # só o conflito de CHAVE é "já processado"; outro erro aparece
+        f"INSERT INTO {tabela} ({', '.join(colunas)}) "
+        f"VALUES ({', '.join('?' for _ in colunas)}) ON CONFLICT({chave}) DO NOTHING",
+        [normal[k] for k in colunas])
+    return cursor.rowcount == 1
+
+
+def processar_mensagens(conexao: sqlite3.Connection, origem: str, tipo: str,
+                        mensagens: list[tuple[int, str]], id_lote: int) -> ResultadoArquivo:
+    """Mesma validação e deduplicação dos arquivos, para mensagens de um tópico (Fase 4).
+
+    `mensagens` são pares (offset, texto JSON). O "checkpoint" aqui é o offset
+    confirmado no broker; a chave única continua impedindo reprocessamento.
+    """
+    resultado = ResultadoArquivo(nome=origem, tipo=tipo)
+    with db.transacao(conexao):
+        for offset, texto in mensagens:
+            resultado.linhas_novas += 1
+            try:
+                registro = json.loads(texto)
+            except (json.JSONDecodeError, TypeError):
+                normal, motivos = None, ["json_invalido"]
+            else:
+                normalizar = normalizar_laudo if tipo == c.TIPO_LAUDO else normalizar_leitura
+                normal, motivos = normalizar(registro)
+            if normal is None:
+                resultado.rejeitados += 1
+                conexao.execute(
+                    "INSERT INTO rejeitados (arquivo, linha, motivos, conteudo, id_lote) VALUES (?, ?, ?, ?, ?)",
+                    (origem, offset, ",".join(motivos), (texto or "")[:2000], id_lote))
+                continue
+            normal.update(arquivo=origem, id_lote=id_lote)
+            if _inserir(conexao, tipo, normal):
+                resultado.novos += 1
+            else:
+                resultado.duplicados += 1
+    return resultado
+
+
+def aplicar_revisao(conexao: sqlite3.Connection, revisao: dict, id_lote: int) -> bool:
+    """Revisão do agrônomo sobre um laudo já ingerido; True se mudou algo.
+
+    O laudo passa a pertencer ao lote atual, então as regras reavaliam o talhão.
+    Alertas já emitidos não são retirados.
+    """
+    if revisao.get("decisao") == "confirmado":
+        return False
+    if revisao.get("decisao") == "nova_foto":
+        condicao, diagnostico = c2.CONDICAO_INDETERMINADA, "Indeterminado"
+    else:
+        condicao = n.normalizar_condicao(revisao.get("condicao"))
+        diagnostico = revisao.get("diagnostico")
+    if condicao is None:
+        return False
+    nome, categoria, _ = n.normalizar_diagnostico(condicao, diagnostico, None)
+    chave = f"{revisao.get('origem_dado')}|{revisao.get('origem_instancia') or ''}|{revisao.get('id_laudo')}"
+    with db.transacao(conexao):
+        cursor = conexao.execute(
+            "UPDATE laudos SET condicao = ?, diagnostico = ?, categoria = ?, manejo = NULL, id_lote = ? "
+            "WHERE chave = ?", (condicao, nome, categoria, id_lote, chave))
+    return cursor.rowcount == 1
+
+
 def processar_arquivo(conexao: sqlite3.Connection, caminho: Path, tipo: str, id_lote: int) -> ResultadoArquivo:
     """Consome as linhas novas de um arquivo numa única transação."""
     resultado = ResultadoArquivo(nome=caminho.name, tipo=tipo)
@@ -308,14 +376,7 @@ def processar_arquivo(conexao: sqlite3.Connection, caminho: Path, tipo: str, id_
                 rejeitados.append((i, motivos, linha))
                 continue
             normal.update(arquivo=caminho.name, id_lote=id_lote)
-            tabela = "laudos" if tipo == c.TIPO_LAUDO else "leituras"
-            colunas = list(normal)
-            chave = "chave" if tipo == c.TIPO_LAUDO else "id_leitura"
-            cursor = conexao.execute(  # só o conflito de CHAVE é "já processado"; outro erro aparece
-                f"INSERT INTO {tabela} ({', '.join(colunas)}) "
-                f"VALUES ({', '.join('?' for _ in colunas)}) ON CONFLICT({chave}) DO NOTHING",
-                [normal[k] for k in colunas])
-            if cursor.rowcount == 1:
+            if _inserir(conexao, tipo, normal):
                 resultado.novos += 1
                 (resultado.laudos if tipo == c.TIPO_LAUDO else resultado.leituras).append(normal)
             else:

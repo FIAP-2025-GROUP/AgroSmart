@@ -150,8 +150,8 @@ function receber(arquivo) {
     avisar("Formato não suportado. Envie PNG ou JPEG.");
     return;
   }
-  if (arquivo.size > 20 * 1024 * 1024) {
-    avisar("Imagem muito grande (máximo 20 MB).");
+  if (arquivo.size > 10 * 1024 * 1024) {
+    avisar("Imagem muito grande (máximo 10 MB).");
     return;
   }
 
@@ -182,6 +182,7 @@ async function analisar(arquivo) {
   corpo.append("modo", modoAtual);
   corpo.append("limiar", estado?.limiar_padrao ?? 0.6);
   corpo.append("salvar", "true");
+  corpo.append("permitir_externo", $("permitir-externo").checked);
   Object.entries(lerLocal()).forEach(([campo, valor]) => valor && corpo.append(campo, valor));
 
   try {
@@ -312,6 +313,7 @@ async function carregarHistorico() {
         <span class="selo ${cond.selo}">${cond.texto}</span>
         <strong>${escapar(item.diagnostico)}</strong>
         <span>${escapar(item.especie || "—")} · ${escapar(item.data_legivel)}</span>
+        ${item.revisao ? `<span>✔ revisado: ${escapar(item.revisao.decisao.replace("_", " "))}${item.revisao.diagnostico ? " → " + escapar(item.revisao.diagnostico) : ""}</span>` : ""}
       </div>
     </article>`;
   }).join("");

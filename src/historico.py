@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
 import sqlite3
 import uuid
 from datetime import datetime
@@ -32,7 +33,7 @@ from PIL import Image, ImageOps
 from .tipos import Predicao, Resultado
 
 RAIZ = Path(__file__).resolve().parent.parent
-CAMINHO_BANCO = RAIZ / "dados" / "historico.db"
+CAMINHO_BANCO = Path(os.environ.get("AGROSMART_BANCO") or RAIZ / "dados" / "historico.db")
 
 LADO_MINIATURA = 480
 
@@ -72,6 +73,15 @@ CREATE TABLE IF NOT EXISTS analise_laudos (
     id_analise TEXT    NOT NULL REFERENCES analises (id_analise),
     id_laudo   INTEGER NOT NULL UNIQUE REFERENCES laudos (id),
     PRIMARY KEY (id_analise, id_laudo)
+);
+CREATE TABLE IF NOT EXISTS revisoes (
+    id_laudo    INTEGER PRIMARY KEY REFERENCES laudos (id),
+    decisao     TEXT NOT NULL,
+    condicao    TEXT,
+    diagnostico TEXT,
+    comentario  TEXT,
+    revisor     TEXT NOT NULL,
+    data_hora   TEXT NOT NULL
 );
 """
 
@@ -211,6 +221,14 @@ def _para_dicionario(linha: sqlite3.Row) -> dict[str, Any]:
     return dados
 
 
+def _com_revisoes(conexao: sqlite3.Connection, itens: list[dict]) -> list[dict]:
+    """Acrescenta `revisao` (ou None) a cada laudo."""
+    revisoes = {r["id_laudo"]: dict(r) for r in conexao.execute("SELECT * FROM revisoes")}
+    for item in itens:
+        item["revisao"] = revisoes.get(item["id"])
+    return itens
+
+
 def _formatar_data(iso: str) -> str:
     try:
         return datetime.fromisoformat(iso).strftime("%d/%m/%Y às %H:%M")
@@ -224,13 +242,13 @@ def listar(limite: int = 60) -> list[dict[str, Any]]:
         linhas = conexao.execute(
             "SELECT * FROM laudos ORDER BY id DESC LIMIT ?", (limite,)
         ).fetchall()
-    return [_para_dicionario(linha) for linha in linhas]
+        return _com_revisoes(conexao, [_para_dicionario(linha) for linha in linhas])
 
 
 def obter(id_laudo: int) -> dict[str, Any] | None:
     with _conectar() as conexao:
         linha = conexao.execute("SELECT * FROM laudos WHERE id = ?", (id_laudo,)).fetchone()
-    return _para_dicionario(linha) if linha else None
+        return _com_revisoes(conexao, [_para_dicionario(linha)])[0] if linha else None
 
 
 def miniatura(id_laudo: int) -> bytes | None:
@@ -246,6 +264,7 @@ def remover(id_laudo: int) -> bool:
     with _conectar() as conexao:
         cursor = conexao.execute("DELETE FROM laudos WHERE id = ?", (id_laudo,))
         conexao.execute("DELETE FROM analise_laudos WHERE id_laudo = ?", (id_laudo,))
+        conexao.execute("DELETE FROM revisoes WHERE id_laudo = ?", (id_laudo,))
         conexao.execute(
             "DELETE FROM analises WHERE id_analise NOT IN (SELECT id_analise FROM analise_laudos)"
         )
@@ -258,6 +277,7 @@ def limpar() -> int:
         cursor = conexao.execute("DELETE FROM laudos")
         conexao.execute("DELETE FROM analise_laudos")
         conexao.execute("DELETE FROM analises")
+        conexao.execute("DELETE FROM revisoes")
         return cursor.rowcount
 
 

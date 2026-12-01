@@ -151,6 +151,27 @@ Prints e logs da execução: `docs/fase3/evidencias/`.
 
 ---
 
+## Fase 4 — Streaming, contêineres e modelo de negócio
+
+> Projeto acadêmico FIAP. Não tem relação com a empresa Agrosmart.
+
+Imagens classificadas e leituras de sensores (simuladas) passam por tópicos **Kafka**; o consumidor aplica as
+regras da Fase 3 e publica os alertas. Um agrônomo revisa os laudos duvidosos em
+<http://localhost:8000/revisao>.
+
+```bash
+docker compose up -d --build                      # kafka + api + consumidor
+docker compose --profile demo run --rm produtor   # entrada contínua de demonstração
+docker compose logs -f consumidor
+```
+
+* Pipeline, contêineres e segurança: [docs/fase4/arquitetura.md](docs/fase4/arquitetura.md)
+* Business Model Canvas: [docs/fase4/canvas.md](docs/fase4/canvas.md)
+* Roteiro do vídeo: [docs/fase4/roteiro_video.md](docs/fase4/roteiro_video.md)
+* Validação ainda por fazer (entrevistas e fotos de campo): [docs/fase4/validacao.md](docs/fase4/validacao.md)
+
+---
+
 ## Treinar o modelo CNN
 
 O treino roda no **Google Colab** com GPU gratuita — não precisa de nada

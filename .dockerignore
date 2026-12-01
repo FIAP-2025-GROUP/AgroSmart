@@ -4,6 +4,14 @@
 __pycache__/
 *.pyc
 .env
+.env.*
+dados/entrada/
+dados/fase3/
+dados/campo/
+dados/raw/
+dados/bronze/
+dados/silver/
+dados/gold/
 entrega/
 relatorio/
 notebooks/

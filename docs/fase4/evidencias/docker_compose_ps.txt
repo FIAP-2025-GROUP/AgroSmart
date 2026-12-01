@@ -1,0 +1,5 @@
+$ docker compose ps
+SERVICE      IMAGE                STATUS                   PORTS
+api          agrosmart:fase4      Up 2 minutes             127.0.0.1:8090->7860/tcp
+consumidor   agrosmart:fase4      Up 6 seconds             7860/tcp
+kafka        apache/kafka:3.9.1   Up 3 minutes (healthy)   9092/tcp

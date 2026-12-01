@@ -3,6 +3,7 @@
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
+    TZ=America/Sao_Paulo \
     TF_CPP_MIN_LOG_LEVEL=2 \
     PORT=7860
 
@@ -17,7 +18,9 @@ RUN sed -e 's/^tensorflow>=/tensorflow-cpu>=/' -e '/^streamlit/d' requirements.t
     && pip install --no-cache-dir -r req-deploy.txt
 
 COPY --chown=usuario:usuario . .
-RUN mkdir -p dados exportacoes && chown -R usuario:usuario dados exportacoes
+# /home/usuario/estado: volume compartilhado entre API e consumidor no docker-compose.
+RUN mkdir -p dados exportacoes /home/usuario/estado \
+    && chown -R usuario:usuario dados exportacoes /home/usuario/estado
 USER usuario
 
 EXPOSE 7860

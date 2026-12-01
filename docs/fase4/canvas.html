@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Business Model Canvas — Fase 4</title>
+<style>
+  @page { size: A4 landscape; margin: 8mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; padding: 14px; font: 12.5px/1.35 "Segoe UI", system-ui, sans-serif; color: #14261b; background: #fff; }
+  h1 { margin: 0; font-size: 20px; }
+  header p { margin: 2px 0 10px; color: #4d5f52; }
+  .grade { display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: 255px 255px auto; gap: 6px; }
+  section { border: 1.5px solid #2f7a45; border-radius: 8px; padding: 8px 10px; }
+  h2 { margin: 0 0 5px; font-size: 13px; color: #1d5c33; }
+  ul { margin: 0; padding-left: 15px; }
+  li { margin-bottom: 4px; }
+  .parcerias { grid-column: 1 / 3; grid-row: 1 / 3; }
+  .atividades { grid-column: 3 / 5; grid-row: 1; }
+  .recursos { grid-column: 3 / 5; grid-row: 2; }
+  .proposta { grid-column: 5 / 7; grid-row: 1 / 3; background: #eef8ea; }
+  .relacao { grid-column: 7 / 9; grid-row: 1; }
+  .canais { grid-column: 7 / 9; grid-row: 2; }
+  .segmentos { grid-column: 9 / 11; grid-row: 1 / 3; }
+  .custos { grid-column: 1 / 6; grid-row: 3; }
+  .receitas { grid-column: 6 / 11; grid-row: 3; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Business Model Canvas — triagem fitossanitária com agrônomo</h1>
+  <p>Projeto acadêmico FIAP (AgroSmart), sem relação com a empresa Agrosmart. Todos os blocos são <b>hipóteses ainda não validadas</b>.</p>
+</header>
+<div class="grade">
+  <section class="parcerias"><h2>Parcerias-chave</h2><ul>
+    <li>Agrônomos e pequenas empresas de assistência técnica</li>
+    <li>Curso de agronomia ou extensão rural, para validar laudos e coletar fotos</li>
+    <li>Provedor de nuvem e do modelo generalista</li>
+  </ul></section>
+  <section class="atividades"><h2>Atividades-chave</h2><ul>
+    <li>Revisar laudos duvidosos</li>
+    <li>Coletar e rotular fotos de campo com consentimento</li>
+    <li>Medir o erro e retreinar</li>
+  </ul></section>
+  <section class="recursos"><h2>Recursos-chave</h2><ul>
+    <li>Modelo CNN e software</li>
+    <li>Base de fotos de campo revisadas (a construir)</li>
+    <li>Agrônomos revisores</li>
+  </ul></section>
+  <section class="proposta"><h2>Proposta de valor</h2><ul>
+    <li><b>Produtor:</b> foto vira triagem em segundos; na dúvida, um agrônomo confirma</li>
+    <li><b>Agrônomo:</b> atende mais produtores, chega à visita sabendo o que há e tem registro de cada caso</li>
+    <li>O sistema diz quando não sabe e pede outra foto</li>
+    <li>Não indica produto nem dose</li>
+  </ul></section>
+  <section class="relacao"><h2>Relacionamento</h2><ul>
+    <li>O agrônomo é o rosto do serviço</li>
+    <li>Fila de revisão com prazo combinado</li>
+    <li>Apoio no começo de cada safra</li>
+  </ul></section>
+  <section class="canais"><h2>Canais</h2><ul>
+    <li>Link web enviado pelo próprio agrônomo</li>
+    <li>Dias de campo, extensão rural e feiras locais</li>
+    <li>Alerta por e-mail (já existe no protótipo)</li>
+  </ul></section>
+  <section class="segmentos"><h2>Segmentos de clientes</h2><ul>
+    <li><b>Pagante:</b> agrônomo autônomo ou pequena assistência técnica</li>
+    <li><b>Usuário:</b> pequeno produtor de tomate e batata atendido por ele</li>
+    <li><b>Fora do foco:</b> grandes agroindústrias, tradings, bancos e seguradoras</li>
+  </ul></section>
+  <section class="custos"><h2>Estrutura de custos</h2><ul>
+    <li>Hospedagem e armazenamento de fotos</li>
+    <li>Chamadas ao modelo generalista</li>
+    <li>Hora do agrônomo revisor (principal custo variável esperado)</li>
+    <li>Desenvolvimento, suporte e aquisição de clientes</li>
+  </ul></section>
+  <section class="receitas"><h2>Fontes de receita</h2><ul>
+    <li>Pacote de laudos revisados, pago pelo agrônomo (que pode repassar ao produtor)</li>
+    <li>Cota gratuita de triagem automática como porta de entrada</li>
+    <li>Preço: <b>a definir em entrevistas</b></li>
+    <li>Não vendemos dados, hardware nem plataforma de clima</li>
+  </ul></section>
+</div>
+</body>
+</html>

@@ -1,0 +1,73 @@
+# AgroSmart — Fase 4. Broker, API/painéis, consumidor das regras e produtor de demonstração.
+#
+#   docker compose up -d --build                      # kafka + api + consumidor
+#   docker compose --profile demo run --rm produtor   # publica o cenário simulado
+#   docker compose logs -f consumidor
+#   docker compose down            (acrescente -v para apagar o estado)
+#
+# Abra http://localhost:8000 (porta ocupada? defina AGROSMART_PORTA). O broker não é publicado fora da rede do compose e a
+# API só escuta em 127.0.0.1. Para exigir login, defina AGROSMART_SENHA e
+# AGROSMART_SENHA_AGRONOMO no .env.
+
+x-app: &app
+  image: agrosmart:fase4
+  build: .
+  environment: &ambiente
+    AGROSMART_KAFKA: kafka:9092
+    AGROSMART_BANCO: /home/usuario/estado/historico.db
+    AGROSMART_FASE3: /home/usuario/estado/fase3
+    AGROSMART_ENTRADA: /home/usuario/estado/entrada
+    AGROSMART_SENHA: ${AGROSMART_SENHA:-}
+    AGROSMART_SENHA_AGRONOMO: ${AGROSMART_SENHA_AGRONOMO:-}
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  volumes:
+    - estado:/home/usuario/estado
+
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:${AGROSMART_PORTA:-8000}:7860"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  consumidor:
+    <<: *app
+    command: ["python", "ferramentas/consumidor_stream.py"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  produtor:
+    <<: *app
+    command: ["python", "ferramentas/produtor_stream.py", "--imagens"]
+    profiles: ["demo"]
+    depends_on:
+      consumidor:
+        condition: service_started
+
+volumes:
+  estado:
