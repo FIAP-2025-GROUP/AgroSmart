@@ -165,10 +165,49 @@ docker compose --profile demo run --rm produtor   # entrada contínua de demonst
 docker compose logs -f consumidor
 ```
 
-* Pipeline, contêineres e segurança: [docs/fase4/arquitetura.md](docs/fase4/arquitetura.md)
-* Business Model Canvas: [docs/fase4/canvas.md](docs/fase4/canvas.md)
-* Roteiro do vídeo: [docs/fase4/roteiro_video.md](docs/fase4/roteiro_video.md)
-* Validação ainda por fazer (entrevistas e fotos de campo): [docs/fase4/validacao.md](docs/fase4/validacao.md)
+Abra <http://localhost:8000> e os painéis `/automacao`, `/revisao` e `/dashboard`.
+
+### Entregáveis
+
+**1. Pipeline de dados com streaming (Apache Kafka)**
+
+| Artefato pedido | Onde está |
+|---|---|
+| Diagrama do pipeline | [docs/fase4/arquitetura.md](docs/fase4/arquitetura.md) (seção 1) · imagem: `docs/fase4/diagrama_pipeline.png` *(a gerar)* |
+| Prints ou vídeo do fluxo | [docs/fase4/evidencias/](docs/fase4/evidencias/): `02_automacao_kafka.png`, `consumidor.log` e `offsets_topicos.txt` · vídeo do fluxo (opcional): *[link]* |
+| Script e configuração | [docker-compose.yml](docker-compose.yml), [ferramentas/produtor_stream.py](ferramentas/produtor_stream.py), [ferramentas/consumidor_stream.py](ferramentas/consumidor_stream.py) e [src/streaming/](src/streaming/) (tópicos e publicação) |
+
+Tópicos: `agrosmart.imagens.classificadas`, `agrosmart.sensores.leituras`, `agrosmart.laudos.revisados` e `agrosmart.alertas`.
+Sensores e irrigação são **simulados**.
+
+**2. Containerização (Docker)**
+
+| Artefato pedido | Onde está |
+|---|---|
+| `docker-compose.yml` funcional | [docker-compose.yml](docker-compose.yml) e [Dockerfile](Dockerfile) |
+| Print da aplicação em contêiner | [docs/fase4/evidencias/](docs/fase4/evidencias/): `01_diagnostico_em_conteiner.png` e `docker_compose_ps.txt` |
+| Explicação da arquitetura | [docs/fase4/arquitetura.md](docs/fase4/arquitetura.md) (seção 2) |
+
+| Serviço | Imagem | Papel |
+|---|---|---|
+| `kafka` | `apache/kafka:3.9.1` | Broker em modo KRaft |
+| `api` | `agrosmart:fase4` | Diagnóstico, painéis e revisão, em `127.0.0.1:8000` |
+| `consumidor` | `agrosmart:fase4` | Lê os tópicos, aplica as regras R1 a R5 e publica os alertas |
+| `produtor` | `agrosmart:fase4` (perfil `demo`) | Simula a entrada contínua de dados |
+
+A `api` e o `consumidor` compartilham o volume `estado` (histórico SQLite e estado das regras).
+
+**3. Modelo de negócio (Business Model Canvas)**
+
+| Artefato pedido | Onde está |
+|---|---|
+| Canvas preenchido | [docs/fase4/canvas.pdf](docs/fase4/canvas.pdf) · [versão em texto](docs/fase4/canvas.md) |
+| Vídeo (2 a 4 min) sobre o modelo de negócio e a proposta de valor | *[link do YouTube]* · roteiro: [docs/fase4/roteiro_video.md](docs/fase4/roteiro_video.md) |
+
+Extra (não exigido pelo enunciado): plano de validação com entrevistas e fotos de campo em
+[docs/fase4/validacao.md](docs/fase4/validacao.md).
+
+**Grupo:** *[nome — RM]*
 
 ---
 
