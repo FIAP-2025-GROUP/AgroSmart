@@ -1,4 +1,198 @@
-# AgroSmart — Fase 1: Diagnóstico de Plantas por Visão Computacional
+# AgroSmart — Entrega da Fase 4
+
+> **Esta é a entrega da Fase 4** (streaming com Apache Kafka, contêineres com Docker e modelo de negócio).
+> As Fases 1, 2 e 3 continuam no repositório e são descritas mais abaixo, porque a Fase 4 é construída
+> sobre elas.
+>
+> Projeto acadêmico FIAP. Não tem relação com a empresa Agrosmart.
+
+Imagens classificadas e leituras de sensores (simuladas) passam por tópicos **Kafka**. O consumidor aplica
+as regras R1 a R5 da Fase 3, dispara as ações e publica os alertas. Um agrônomo revisa os laudos duvidosos
+em `/revisao`, e a decisão volta pelo Kafka. Tudo sobe com um único `docker compose`.
+
+---
+
+## Fase 4 — Como rodar (passo a passo para o professor)
+
+Não é preciso instalar Python, Java nem Kafka na máquina: tudo roda em contêiner.
+
+### 1. Pré-requisitos
+
+- **Docker Desktop** (Windows ou macOS) ou Docker Engine com o plugin **Compose v2** (Linux).
+  Abra o Docker Desktop e espere ele indicar que está rodando antes de continuar.
+- Cerca de **5 GB livres** em disco (imagem do Python com TensorFlow e imagem do Kafka).
+- **Internet** na primeira execução, para baixar as imagens e as dependências.
+- Porta **8000** livre (se estiver ocupada, veja o item 9).
+
+Confira a instalação:
+
+```bash
+docker --version
+docker compose version
+```
+
+### 2. Abrir o projeto
+
+Descompacte o `.zip` da entrega (ou clone o repositório) e abra um terminal **na pasta do projeto**, a que
+contém o `docker-compose.yml`. Todos os comandos abaixo são executados dali.
+
+### 3. Configuração (opcional)
+
+O projeto roda **sem nenhuma configuração**. O motor de diagnóstico especializado (CNN) já vem treinado
+em `modelo/` e funciona offline. Só crie o `.env` se quiser usar o motor generalista (Gemini) ou o login:
+
+```bash
+copy .env.example .env        # Windows (no Linux/macOS: cp .env.example .env)
+```
+
+No `.env`, preencha só o que for usar:
+
+```
+GEMINI_API_KEY=AIza...                 # chave gratuita em https://aistudio.google.com/apikey
+AGROSMART_SENHA=...                    # liga o login (usuário: produtor)
+AGROSMART_SENHA_AGRONOMO=...           # senha do usuário agronomo (revisar laudos e apagar histórico)
+```
+
+O `docker compose` lê o `.env` sozinho. Sem senha definida, o app fica aberto, o que basta para uso local.
+
+### 4. Subir os contêineres
+
+```bash
+docker compose up -d --build
+```
+
+A **primeira** execução leva de 5 a 10 minutos (baixa a imagem do Python, o TensorFlow e o Kafka). As
+seguintes levam segundos. Sobem três serviços: `kafka`, `api` e `consumidor`.
+
+Confira se estão no ar (o `kafka` precisa aparecer como `healthy`):
+
+```bash
+docker compose ps
+```
+
+### 5. Testar o diagnóstico em contêiner
+
+Abra <http://localhost:8000>, arraste uma foto da pasta `dados/exemplos/` (por exemplo
+`tomate_requeima.jpg`) e veja o laudo. O laudo é gravado no histórico e publicado no tópico
+`agrosmart.imagens.classificadas`.
+
+### 6. Gerar a entrada contínua de dados (streaming)
+
+Num **segundo terminal**, acompanhe o consumidor processando as mensagens:
+
+```bash
+docker compose logs -f consumidor
+```
+
+No primeiro terminal, rode o produtor de demonstração. Ele classifica com o CNN as 12 fotos de
+`dados/exemplos/` e depois publica um cenário simulado de 7 dias de laudos e sensores. Leva cerca de
+2 minutos:
+
+```bash
+docker compose --profile demo run --rm produtor
+```
+
+No log do consumidor aparecem os micro-batches, os alertas (`[ALERTA n] R1...`) e as ações executadas
+(arquivo de alerta, relatório de intervenção, e-mail simulado e irrigação).
+
+### 7. Ver os resultados nos painéis
+
+| Endereço | O que mostra |
+|---|---|
+| <http://localhost:8000> | Diagnóstico de fotos (Fase 1), agora servido pelo contêiner |
+| <http://localhost:8000/automacao> | Alertas, ações e irrigação alimentados pelo Kafka (regras R1 a R5) |
+| <http://localhost:8000/revisao> | Fila de laudos duvidosos para o agrônomo confirmar, corrigir ou pedir nova foto |
+| <http://localhost:8000/dashboard> | Painel analítico (Fase 2) |
+
+A fila da `/revisao` recebe os laudos **doentes** ou **indeterminados** enviados pela tela (por isso o
+item 5 usa uma foto de planta doente). Confirme ou corrija um laudo: a decisão é publicada em `agrosmart.laudos.revisados` e
+aparece no log do consumidor.
+
+### 8. Provar que nada é processado em dobro
+
+Reenvie um dia inteiro do cenário. O consumidor recebe as mensagens, mas as descarta como
+"já processada(s)" e não gera alerta repetido:
+
+```bash
+docker compose --profile demo run --rm produtor python ferramentas/produtor_stream.py --reenviar 4
+```
+
+### 9. Problemas comuns
+
+| Sintoma | O que fazer |
+|---|---|
+| `port is already allocated` na porta 8000 | Coloque `AGROSMART_PORTA=8090` no `.env` (ou rode `$env:AGROSMART_PORTA=8090` no PowerShell antes do comando) e abra <http://localhost:8090> |
+| `Cannot connect to the Docker daemon` / `error during connect` | O Docker Desktop não está aberto. Abra-o e espere iniciar |
+| `api` ou `consumidor` não sobem | Espere o `kafka` ficar `healthy` (até 2 minutos) e veja `docker compose logs api` |
+| Produtor diz "O broker está no ar?" | Rode antes o `docker compose up -d` do item 4 |
+| Motor generalista indisponível | Esperado sem `GEMINI_API_KEY`. O CNN e todo o streaming funcionam sem ela |
+
+### 10. Desligar
+
+```bash
+docker compose down        # para tudo e mantém o histórico (volume "estado")
+docker compose down -v     # para tudo e apaga também o histórico e o estado das regras
+```
+
+### Testes automatizados (opcional, sem Docker)
+
+Exigem Python 3.12 (veja [Requisitos](#requisitos) na seção da Fase 1). O Kafka é simulado nos testes:
+
+```bash
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m pytest testes\test_fase4.py
+```
+
+Mais detalhes da arquitetura, garantias e limites em [docs/fase4/arquitetura.md](docs/fase4/arquitetura.md).
+
+---
+
+## Entregáveis da Fase 4
+
+**1. Pipeline de dados com streaming (Apache Kafka)**
+
+| Artefato pedido | Onde está |
+|---|---|
+| Diagrama do pipeline | [docs/fase4/arquitetura.md](docs/fase4/arquitetura.md) (seção 1) · imagem: `docs/fase4/diagrama_pipeline.png` *(a gerar)* |
+| Prints ou vídeo do fluxo | [docs/fase4/evidencias/](docs/fase4/evidencias/): `02_automacao_kafka.png`, `consumidor.log` e `offsets_topicos.txt` · vídeo do fluxo (opcional): *[link]* |
+| Script e configuração | [docker-compose.yml](docker-compose.yml), [ferramentas/produtor_stream.py](ferramentas/produtor_stream.py), [ferramentas/consumidor_stream.py](ferramentas/consumidor_stream.py) e [src/streaming/](src/streaming/) (tópicos e publicação) |
+
+Tópicos: `agrosmart.imagens.classificadas`, `agrosmart.sensores.leituras`, `agrosmart.laudos.revisados` e `agrosmart.alertas`.
+Sensores e irrigação são **simulados**.
+
+**2. Containerização (Docker)**
+
+| Artefato pedido | Onde está |
+|---|---|
+| `docker-compose.yml` funcional | [docker-compose.yml](docker-compose.yml) e [Dockerfile](Dockerfile) |
+| Print da aplicação em contêiner | [docs/fase4/evidencias/](docs/fase4/evidencias/): `01_diagnostico_em_conteiner.png` e `docker_compose_ps.txt` |
+| Explicação da arquitetura | [docs/fase4/arquitetura.md](docs/fase4/arquitetura.md) (seção 2) |
+
+| Serviço | Imagem | Papel |
+|---|---|---|
+| `kafka` | `apache/kafka:3.9.1` | Broker em modo KRaft |
+| `api` | `agrosmart:fase4` | Diagnóstico, painéis e revisão, em `127.0.0.1:8000` |
+| `consumidor` | `agrosmart:fase4` | Lê os tópicos, aplica as regras R1 a R5 e publica os alertas |
+| `produtor` | `agrosmart:fase4` (perfil `demo`) | Simula a entrada contínua de dados |
+
+A `api` e o `consumidor` compartilham o volume `estado` (histórico SQLite e estado das regras).
+
+**3. Modelo de negócio (Business Model Canvas)**
+
+| Artefato pedido | Onde está |
+|---|---|
+| Canvas preenchido | [docs/fase4/canvas.pdf](docs/fase4/canvas.pdf) · [versão em texto](docs/fase4/canvas.md) |
+| Vídeo (2 a 4 min) sobre o modelo de negócio e a proposta de valor | *[link do YouTube]* · roteiro: [docs/fase4/roteiro_video.md](docs/fase4/roteiro_video.md) |
+
+Extra (não exigido pelo enunciado): plano de validação com entrevistas e fotos de campo em
+[docs/fase4/validacao.md](docs/fase4/validacao.md).
+
+**Grupo:** *[nome — RM]*
+
+---
+
+## Fase 1 — Diagnóstico de Plantas por Visão Computacional
 
 Recebe fotos de plantas, identifica a espécie, classifica como **saudável** ou
 **doente**, aponta o agente causal, recomenda o manejo e exporta tudo em CSV e
@@ -151,66 +345,6 @@ Prints e logs da execução: `docs/fase3/evidencias/`.
 
 ---
 
-## Fase 4 — Streaming, contêineres e modelo de negócio
-
-> Projeto acadêmico FIAP. Não tem relação com a empresa Agrosmart.
-
-Imagens classificadas e leituras de sensores (simuladas) passam por tópicos **Kafka**; o consumidor aplica as
-regras da Fase 3 e publica os alertas. Um agrônomo revisa os laudos duvidosos em
-<http://localhost:8000/revisao>.
-
-```bash
-docker compose up -d --build                      # kafka + api + consumidor
-docker compose --profile demo run --rm produtor   # entrada contínua de demonstração
-docker compose logs -f consumidor
-```
-
-Abra <http://localhost:8000> e os painéis `/automacao`, `/revisao` e `/dashboard`.
-
-### Entregáveis
-
-**1. Pipeline de dados com streaming (Apache Kafka)**
-
-| Artefato pedido | Onde está |
-|---|---|
-| Diagrama do pipeline | [docs/fase4/arquitetura.md](docs/fase4/arquitetura.md) (seção 1) · imagem: `docs/fase4/diagrama_pipeline.png` *(a gerar)* |
-| Prints ou vídeo do fluxo | [docs/fase4/evidencias/](docs/fase4/evidencias/): `02_automacao_kafka.png`, `consumidor.log` e `offsets_topicos.txt` · vídeo do fluxo (opcional): *[link]* |
-| Script e configuração | [docker-compose.yml](docker-compose.yml), [ferramentas/produtor_stream.py](ferramentas/produtor_stream.py), [ferramentas/consumidor_stream.py](ferramentas/consumidor_stream.py) e [src/streaming/](src/streaming/) (tópicos e publicação) |
-
-Tópicos: `agrosmart.imagens.classificadas`, `agrosmart.sensores.leituras`, `agrosmart.laudos.revisados` e `agrosmart.alertas`.
-Sensores e irrigação são **simulados**.
-
-**2. Containerização (Docker)**
-
-| Artefato pedido | Onde está |
-|---|---|
-| `docker-compose.yml` funcional | [docker-compose.yml](docker-compose.yml) e [Dockerfile](Dockerfile) |
-| Print da aplicação em contêiner | [docs/fase4/evidencias/](docs/fase4/evidencias/): `01_diagnostico_em_conteiner.png` e `docker_compose_ps.txt` |
-| Explicação da arquitetura | [docs/fase4/arquitetura.md](docs/fase4/arquitetura.md) (seção 2) |
-
-| Serviço | Imagem | Papel |
-|---|---|---|
-| `kafka` | `apache/kafka:3.9.1` | Broker em modo KRaft |
-| `api` | `agrosmart:fase4` | Diagnóstico, painéis e revisão, em `127.0.0.1:8000` |
-| `consumidor` | `agrosmart:fase4` | Lê os tópicos, aplica as regras R1 a R5 e publica os alertas |
-| `produtor` | `agrosmart:fase4` (perfil `demo`) | Simula a entrada contínua de dados |
-
-A `api` e o `consumidor` compartilham o volume `estado` (histórico SQLite e estado das regras).
-
-**3. Modelo de negócio (Business Model Canvas)**
-
-| Artefato pedido | Onde está |
-|---|---|
-| Canvas preenchido | [docs/fase4/canvas.pdf](docs/fase4/canvas.pdf) · [versão em texto](docs/fase4/canvas.md) |
-| Vídeo (2 a 4 min) sobre o modelo de negócio e a proposta de valor | *[link do YouTube]* · roteiro: [docs/fase4/roteiro_video.md](docs/fase4/roteiro_video.md) |
-
-Extra (não exigido pelo enunciado): plano de validação com entrevistas e fotos de campo em
-[docs/fase4/validacao.md](docs/fase4/validacao.md).
-
-**Grupo:** *[nome — RM]*
-
----
-
 ## Treinar o modelo CNN
 
 O treino roda no **Google Colab** com GPU gratuita — não precisa de nada
@@ -318,6 +452,16 @@ ferramentas/gerar_dados_fase3.py  produtor de dados simulados (laudos + sensores
 web/automacao.*           página /automacao (alertas, ações, irrigação, checkpoint)
 docs/fase3/               documento PDF, roteiro do vídeo, evidências (prints, logs, exemplos)
 dados/entrada/ e dados/fase3/     pasta monitorada e estado/saídas (gerados, fora do Git)
+
+# Fase 4
+docker-compose.yml        kafka + api + consumidor (+ produtor no perfil demo)
+Dockerfile                imagem agrosmart:fase4, usada pela api, pelo consumidor e pelo produtor
+src/streaming/            tópicos Kafka e publicação
+ferramentas/produtor_stream.py    produtor de demonstração (fotos de exemplo + cenário simulado)
+ferramentas/consumidor_stream.py  consumidor: validação, deduplicação, regras R1–R5, alertas
+src/revisao.py · web/revisao.*    fila de revisão do agrônomo (/revisao)
+src/seguranca.py          login opcional, perfis, checagem de origem, limites de upload
+docs/fase4/               arquitetura, canvas, roteiro do vídeo, validação, evidências
 ```
 
 `src/rotulos.py` define a ordem dos índices de saída da rede. O app compara essa
