@@ -372,6 +372,11 @@ def pagina_canvas() -> FileResponse:
     return FileResponse(PASTA_WEB / "canvas.html")
 
 
+@app.get("/proposta-valor")
+def pagina_proposta_valor() -> FileResponse:
+    return FileResponse(PASTA_WEB / "proposta.html")
+
+
 app.mount("/web", StaticFiles(directory=PASTA_WEB), name="web")
 
 

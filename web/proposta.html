@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroSmart — Canvas da proposta de valor</title>
+<link rel="stylesheet" href="/web/estilo.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+<style>
+  .pv { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 24px 16px; }
+  .pv .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 20px; }
+  .pv .botao[aria-pressed="true"] { color: var(--texto); border-color: var(--borda-viva); background: var(--vidro-forte); }
+  .segmento h2 { margin: 0 0 4px; font-size: 1.15rem; }
+  .segmento > p { margin: 0 0 16px; color: var(--suave); }
+
+  .vpc { display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center; gap: 0; }
+  .forma { position: relative; aspect-ratio: 1; }
+  .forma > svg.linhas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .linhas * { fill: none; stroke: var(--borda-viva); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .forma.circulo > svg.linhas circle { fill: var(--vidro); }
+  .forma.quadrado > svg.linhas rect { fill: var(--vidro); }
+  .seta { display: flex; flex-direction: column; align-items: center; color: var(--tenue); font-size: 1.1rem; line-height: 1; }
+
+  .vpc-bloco { position: absolute; overflow: hidden; background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+  .vpc-bloco h3 { margin: 0 0 6px; text-transform: none; letter-spacing: normal; font-size: .86rem; color: var(--lima); display: flex; gap: 6px; align-items: center; }
+  .vpc-bloco ul { margin: 0; padding-left: 16px; color: var(--suave); font-size: .78rem; line-height: 1.35; }
+  .vpc-bloco li { margin-bottom: 4px; }
+  .vpc-bloco b { color: var(--texto); font-weight: 600; }
+  .icone-central { position: absolute; transform: translate(-50%, -50%); font-size: 2.2rem; line-height: 1; }
+
+  /* Quadrado: centro em (54%, 50%); diagonais dos cantos esquerdos e linha até a borda direita. */
+  .produtos   { left: 3%;  top: 29%; width: 30%; height: 42%; }
+  .criadores  { left: 57%; top: 5%;  width: 40%; height: 42%; }
+  .aliviam    { left: 57%; top: 55%; width: 40%; height: 42%; }
+  /* Círculo: centro em (50%, 50%); linha até a borda esquerda e dois raios a 50° para a direita. */
+  .ganhos     { left: 15%; top: 14%; width: 40%; height: 33%; }
+  .dores      { left: 15%; top: 54%; width: 40%; height: 33%; }
+  .tarefas    { left: 68%; top: 34%; width: 28%; height: 34%; }
+
+  .nota { margin-top: 18px; color: var(--tenue); font-size: .82rem; }
+
+  @media screen and (max-width: 1100px) {
+    .vpc { grid-template-columns: 1fr; gap: 16px; }
+    .seta { flex-direction: row; gap: 8px; justify-content: center; }
+    .forma { aspect-ratio: auto; display: grid; gap: 10px; }
+    .forma > svg.linhas, .icone-central { display: none; }
+    .vpc-bloco { position: static; overflow: visible; width: auto; height: auto; background: var(--vidro); border: 1px solid var(--borda); border-radius: var(--raio-p); padding: 12px 14px; }
+    .vpc-bloco ul { font-size: .9rem; }
+  }
+
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #fff !important; color: #14261b; }
+    .navegacao, .rodape, .pv .acoes, .fundo, .orbe { display: none !important; }
+    .pv { max-width: none; padding: 0; }
+    .segmento[hidden] { display: block !important; }
+    .segmento + .segmento { break-before: page; }
+    .linhas * { stroke: #2f7a45; }
+    .forma.circulo > svg.linhas circle, .forma.quadrado > svg.linhas rect { fill: #f4faf1; }
+    .vpc-bloco h3 { color: #1d5c33; }
+    .vpc-bloco ul, .segmento > p, .pv > p, .nota { color: #33463a; }
+    .vpc-bloco b, h1, h2 { color: #14261b; }
+    .seta { color: #2f7a45; }
+    .pv > h1 { font-size: 1.5rem; margin: 0 0 4px; }
+    .pv > p { margin: 0 0 8px; font-size: .85rem; }
+    .vpc { grid-template-columns: 490px 40px 490px; justify-content: center; }
+    .vpc-bloco h3 { font-size: .78rem; margin-bottom: 4px; }
+    .vpc-bloco ul { font-size: .7rem; line-height: 1.3; }
+    .vpc-bloco li { margin-bottom: 3px; }
+    .icone-central { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="navegacao vidro">
+  <a class="marca" href="/"><span>Agro<b>Smart</b></span></a>
+  <nav class="links">
+    <a href="/">Diagnóstico</a>
+    <a href="/dashboard">Painel analítico</a>
+    <a href="/automacao">Automação</a>
+    <a href="/revisao">Revisão</a>
+    <a href="/canvas" class="ativo">Modelo de negócio</a>
+  </nav>
+</header>
+
+<main class="pv">
+  <h1>Canvas da <em>proposta de valor</em></h1>
+  <p>Como o AgroSmart se encaixa no que cada cliente precisa. À esquerda, o que oferecemos; à direita, o perfil do cliente. Todos os itens são <b>hipóteses ainda não validadas</b>.</p>
+  <div class="acoes" role="group" aria-label="Segmento de cliente">
+    <button class="botao" type="button" data-alvo="produtor" aria-pressed="true">Produtor (usa)</button>
+    <button class="botao" type="button" data-alvo="agronomo" aria-pressed="false">Agrônomo (paga)</button>
+    <a class="botao" href="/canvas">← Business Model Canvas</a>
+    <a class="botao" href="/web/proposta_valor.pdf" target="_blank" rel="noopener">Abrir o PDF</a>
+  </div>
+
+  <!-- ===================== Produtor ===================== -->
+  <section class="segmento" id="produtor">
+    <h2>Pequeno produtor de tomate e batata</h2>
+    <p>Quem tira a foto e recebe o laudo. É atendido por um agrônomo que usa o AgroSmart.</p>
+    <div class="vpc">
+      <div class="forma quadrado">
+        <svg class="linhas" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="0" y="0" width="100" height="100"/>
+          <path d="M0 0 L54 50 M0 100 L54 50 M54 50 L100 50"/>
+        </svg>
+        <span class="icone-central" style="left:54%;top:50%" aria-hidden="true">🎁</span>
+        <div class="vpc-bloco produtos"><h3>📦 Produtos e serviços</h3><ul>
+          <li>Diagnóstico por foto</li>
+          <li>12 condições, 5 culturas</li>
+          <li>IA visual fora do catálogo</li>
+          <li>Revisão por agrônomo</li>
+          <li>Alerta por e-mail</li>
+        </ul></div>
+        <div class="vpc-bloco criadores"><h3>📈 Criadores de ganhos</h3><ul>
+          <li>Um agrônomo confirma os casos duvidosos</li>
+          <li>Histórico de laudos com foto, data e talhão</li>
+          <li>Alerta de infestação quando a doença se repete no talhão (regra R1)</li>
+          <li>Com sensores no talhão, aviso de clima favorável à requeima antes de a doença aparecer (R4)</li>
+        </ul></div>
+        <div class="vpc-bloco aliviam"><h3>💊 Aliviam as dores</h3><ul>
+          <li>Triagem em segundos, sem instalar nada</li>
+          <li>Avisa se a foto está escura, borrada ou pequena</li>
+          <li>Abaixo de 60% de confiança, <b>diz que não sabe</b> e pede outra foto</li>
+          <li>Não indica produto nem dose: encaminha ao agrônomo</li>
+        </ul></div>
+      </div>
+
+      <div class="seta" aria-hidden="true"><span>⟶</span><span>⟵</span></div>
+
+      <div class="forma circulo">
+        <svg class="linhas" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <circle cx="50" cy="50" r="49"/>
+          <path d="M1 50 L50 50 M50 50 L81.5 12.5 M50 50 L81.5 87.5"/>
+        </svg>
+        <span class="icone-central" style="left:50%;top:50%" aria-hidden="true">🧑‍🌾</span>
+        <div class="vpc-bloco ganhos"><h3>😊 Ganhos</h3><ul>
+          <li>Resposta no mesmo dia</li>
+          <li>Confirmação de quem entende</li>
+          <li>Perder menos da produção</li>
+          <li>Saber o que aconteceu em cada talhão</li>
+        </ul></div>
+        <div class="vpc-bloco dores"><h3>☹️ Dores</h3><ul>
+          <li>Dias até ter uma opinião técnica</li>
+          <li>A doença avança enquanto espera</li>
+          <li>Aplicar produto "no escuro" e gastar à toa</li>
+          <li>Visita técnica cara ou distante</li>
+        </ul></div>
+        <div class="vpc-bloco tarefas"><h3>✅ Tarefas do cliente</h3><ul>
+          <li>Descobrir o que ataca a planta</li>
+          <li>Decidir se chama o técnico</li>
+          <li>Agir antes que a doença se espalhe</li>
+          <li>Proteger a renda da safra</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Agrônomo ===================== -->
+  <section class="segmento" id="agronomo" hidden>
+    <h2>Agrônomo autônomo ou pequena assistência técnica</h2>
+    <p>Quem paga pelo serviço, revisa os laudos duvidosos e é o rosto do AgroSmart para o produtor.</p>
+    <div class="vpc">
+      <div class="forma quadrado">
+        <svg class="linhas" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="0" y="0" width="100" height="100"/>
+          <path d="M0 0 L54 50 M0 100 L54 50 M54 50 L100 50"/>
+        </svg>
+        <span class="icone-central" style="left:54%;top:50%" aria-hidden="true">🎁</span>
+        <div class="vpc-bloco produtos"><h3>📦 Produtos e serviços</h3><ul>
+          <li>Fila de revisão</li>
+          <li>Painel analítico</li>
+          <li>Regras automáticas R1 a R5</li>
+          <li>Exportação em CSV e JSON</li>
+        </ul></div>
+        <div class="vpc-bloco criadores"><h3>📈 Criadores de ganhos</h3><ul>
+          <li>Painel mostra onde a doença se concentra</li>
+          <li>Cada decisão fica gravada com o nome do revisor</li>
+          <li>Correções viram exemplos para retreinar o modelo</li>
+          <li>Pacote de laudos revisados para cobrar do produtor (<b>a implementar</b>)</li>
+        </ul></div>
+        <div class="vpc-bloco aliviam"><h3>💊 Aliviam as dores</h3><ul>
+          <li>A fila só traz laudos doentes ou indeterminados</li>
+          <li>Foto, cultura e confiança juntas em cada caso</li>
+          <li>Pede outra foto com um clique</li>
+          <li>Foto escura ou borrada já chega com aviso de qualidade</li>
+        </ul></div>
+      </div>
+
+      <div class="seta" aria-hidden="true"><span>⟶</span><span>⟵</span></div>
+
+      <div class="forma circulo">
+        <svg class="linhas" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <circle cx="50" cy="50" r="49"/>
+          <path d="M1 50 L50 50 M50 50 L81.5 12.5 M50 50 L81.5 87.5"/>
+        </svg>
+        <span class="icone-central" style="left:50%;top:50%" aria-hidden="true">👩‍🔬</span>
+        <div class="vpc-bloco ganhos"><h3>😊 Ganhos</h3><ul>
+          <li>Mais clientes sem mais horas</li>
+          <li>Chegar à visita sabendo o que há</li>
+          <li>Registro técnico de cada caso</li>
+          <li>Receita por laudo revisado</li>
+        </ul></div>
+        <div class="vpc-bloco dores"><h3>☹️ Dores</h3><ul>
+          <li>Viagem longa para caso simples</li>
+          <li>Foto ruim e sem contexto por mensagem</li>
+          <li>Atendimento que não fica registrado</li>
+          <li>Tempo gasto com planta saudável</li>
+        </ul></div>
+        <div class="vpc-bloco tarefas"><h3>✅ Tarefas do cliente</h3><ul>
+          <li>Atender mais produtores na semana</li>
+          <li>Priorizar as visitas urgentes</li>
+          <li>Dar um parecer confiável</li>
+          <li>Registrar cada atendimento</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="nota">Estrutura baseada no Value Proposition Canvas (Strategyzer, CC BY-SA). Preço, cobrança e precisão no campo ainda não foram testados; ver o plano de validação da Fase 4.</p>
+</main>
+
+<footer class="rodape">
+  <p>AgroSmart · protótipo acadêmico FIAP, sem relação com a empresa Agrosmart.</p>
+</footer>
+
+<script>
+  document.querySelectorAll("[data-alvo]").forEach((botao) => {
+    botao.addEventListener("click", () => {
+      document.querySelectorAll("[data-alvo]").forEach((b) => {
+        const ativo = b === botao;
+        b.setAttribute("aria-pressed", String(ativo));
+        document.getElementById(b.dataset.alvo).hidden = !ativo;
+      });
+    });
+  });
+</script>
+</body>
+</html>

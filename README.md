@@ -183,6 +183,7 @@ A `api` e o `consumidor` compartilham o volume `estado` (histórico SQLite e est
 | Artefato pedido | Onde está |
 |---|---|
 | Canvas preenchido | [docs/fase4/canvas.pdf](docs/fase4/canvas.pdf) · [versão em texto](docs/fase4/canvas.md) · no app: página **Modelo de negócio** (`/canvas`) |
+| Canvas da proposta de valor (extra) | [docs/fase4/proposta_valor.pdf](docs/fase4/proposta_valor.pdf) · [versão em texto](docs/fase4/proposta_valor.md) · no app: `/proposta-valor` |
 | Vídeo (2 a 4 min) sobre o modelo de negócio e a proposta de valor | *[link do YouTube]* · roteiro: [docs/fase4/roteiro_video.md](docs/fase4/roteiro_video.md) |
 
 Extra (não exigido pelo enunciado): plano de validação com entrevistas e fotos de campo em
@@ -461,7 +462,7 @@ ferramentas/produtor_stream.py    produtor de demonstração (fotos de exemplo +
 ferramentas/consumidor_stream.py  consumidor: validação, deduplicação, regras R1–R5, alertas
 src/revisao.py · web/revisao.*    fila de revisão do agrônomo (/revisao)
 src/seguranca.py          login opcional, perfis, checagem de origem, limites de upload
-docs/fase4/               arquitetura, canvas, roteiro do vídeo, validação, evidências
+docs/fase4/               arquitetura, canvas, proposta de valor, roteiro do vídeo, validação, evidências
 ```
 
 `src/rotulos.py` define a ordem dos índices de saída da rede. O app compara essa
