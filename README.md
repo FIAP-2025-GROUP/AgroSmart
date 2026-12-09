@@ -182,7 +182,7 @@ A `api` e o `consumidor` compartilham o volume `estado` (histórico SQLite e est
 
 | Artefato pedido | Onde está |
 |---|---|
-| Canvas preenchido | [docs/fase4/canvas.pdf](docs/fase4/canvas.pdf) · [versão em texto](docs/fase4/canvas.md) |
+| Canvas preenchido | [docs/fase4/canvas.pdf](docs/fase4/canvas.pdf) · [versão em texto](docs/fase4/canvas.md) · no app: página **Modelo de negócio** (`/canvas`) |
 | Vídeo (2 a 4 min) sobre o modelo de negócio e a proposta de valor | *[link do YouTube]* · roteiro: [docs/fase4/roteiro_video.md](docs/fase4/roteiro_video.md) |
 
 Extra (não exigido pelo enunciado): plano de validação com entrevistas e fotos de campo em
